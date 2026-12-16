@@ -8,7 +8,7 @@ import uuid
 from datetime import timedelta
 
 from fastapi import APIRouter, Depends, Query
-from fastapi.responses import FileResponse
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -36,7 +36,7 @@ from app.security.auth import AuthenticatedUser, get_current_user, require_roles
 from app.services.audit import record_audit_event
 from app.services.beds import get_bed_policy
 from app.services.discrepancies import compute_record_health
-from app.services.documents import resolve_stored_file
+from app.services.storage import get_stored_bytes, put_stored_bytes
 
 router = APIRouter(prefix="/api/v1/discharge", tags=["discharge"])
 
@@ -759,10 +759,7 @@ def finalize_discharge(
 
         pdf_bytes = build_discharge_pdf(snapshot)
         pdf_key = f"discharge_{uuid.uuid4().hex}.pdf"
-        upload_root = get_settings().upload_dir.resolve()
-        upload_root.mkdir(parents=True, exist_ok=True)
-        pdf_path = upload_root / pdf_key
-        pdf_path.write_bytes(pdf_bytes)
+        put_stored_bytes(pdf_key, pdf_bytes, content_type="application/pdf")
 
         plan.status = "FINALIZED"
         plan.finalized_by_id = auth.id
@@ -873,11 +870,10 @@ def download_discharge_pdf(
         raise CareIQError("NOT_FOUND", "Discharge plan not found.", 404)
     if not plan.summary_pdf_storage_key:
         raise CareIQError("NOT_FOUND", "Discharge PDF is generated only after finalization.", 404)
-    path = resolve_stored_file(plan.summary_pdf_storage_key)
-    return FileResponse(
-        path=str(path),
+    data = get_stored_bytes(plan.summary_pdf_storage_key)
+    return Response(
+        content=data,
         media_type="application/pdf",
-        filename=f"discharge_{plan.patient_id}.pdf",
         headers={
             "Content-Disposition": f'attachment; filename="discharge_{plan.patient_id}.pdf"',
             "X-Content-Type-Options": "nosniff",

@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import logging
+import os
+import sys
 import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -11,13 +13,15 @@ from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy import inspect
 
 from app import APP_VERSION
 from app.api import admin, auth, health
-from app.core.config import PROJECT_ROOT, get_settings
-from app.core.database import get_engine, get_session_factory, init_db_runtime, utc_iso
+from app.core.config import BACKEND_DIR, PROJECT_ROOT, get_settings
+from app.core.database import Base, get_engine, get_session_factory, init_db_runtime, utc_iso
 from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging, request_id_var
+from app.core.schema_triggers import install_audit_triggers
 from app.services.audit import acting_clinician_var, acting_hospital_var
 
 logger = logging.getLogger("careiq")
@@ -54,6 +58,38 @@ def _recover_interrupted_ai_jobs() -> None:
         pass
 
 
+def _ensure_serverless_db_ready() -> None:
+    """Idempotently initialize schema and demo data on Vercel / auto-init environments."""
+    settings = get_settings()
+    if not (os.getenv("VERCEL") == "1" or os.getenv("CAREIQ_AUTO_INIT_DB", "").lower() == "true"):
+        return
+    try:
+        import app.models  # noqa: F401
+        from app.models import User
+
+        engine = get_engine()
+        inspector = inspect(engine)
+        if not inspector.has_table("users"):
+            Base.metadata.create_all(bind=engine)
+            with engine.begin() as conn:
+                install_audit_triggers(conn)
+            logger.info("Initialized CareIQ database schema automatically.")
+
+        if settings.careiq_demo_mode:
+            factory = get_session_factory()
+            with factory() as db:
+                if db.query(User).count() == 0:
+                    if str(BACKEND_DIR) not in sys.path:
+                        sys.path.insert(0, str(BACKEND_DIR))
+                    from seed import seed_database
+
+                    seed_database(db)
+                    db.commit()
+                    logger.info("Seeded CareIQ synthetic demo database automatically.")
+    except Exception:
+        logger.exception("Automatic serverless database initialization failed")
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     settings = get_settings()
@@ -61,8 +97,14 @@ async def lifespan(_app: FastAPI):
     settings.ensure_runtime_dirs()
     init_db_runtime(settings.database_url)
     _ = get_engine()
+    _ensure_serverless_db_ready()
     _recover_interrupted_ai_jobs()
-    logger.info("CareIQ backend started (version=%s, demo_mode=%s)", APP_VERSION, settings.careiq_demo_mode)
+    logger.info(
+        "CareIQ backend started (version=%s, demo_mode=%s, postgres=%s)",
+        APP_VERSION,
+        settings.careiq_demo_mode,
+        settings.is_postgres,
+    )
     yield
     logger.info("CareIQ backend shutting down")
 

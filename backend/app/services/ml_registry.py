@@ -18,10 +18,12 @@ import numpy as np
 import sklearn
 from sklearn.exceptions import InconsistentVersionWarning
 
-from app.core.config import PROJECT_ROOT, get_settings
+from app.core.config import get_settings
 from app.core.errors import CareIQError
 
-MODELS_DIR = PROJECT_ROOT / "models"
+
+def _models_dir() -> Path:
+    return get_settings().models_dir
 
 HEART_MODEL_SPECS: dict[str, dict[str, Any]] = {
     "v1": {
@@ -140,10 +142,10 @@ def get_heart_model_info(version_override: str | None = None) -> dict[str, Any]:
     if key not in HEART_MODEL_SPECS:
         raise CareIQError("INVALID_MODEL_VERSION", f"Unknown heart model version '{key}'.", 422)
     spec = HEART_MODEL_SPECS[key]
-    art = MODELS_DIR / spec["filename"]
+    art = _models_dir() / spec["filename"]
     exists = art.is_file()
     sha = _sha256_cached(str(art), art.stat().st_mtime_ns) if exists else None
-    metrics = _safe_json(MODELS_DIR / spec["metrics_file"])
+    metrics = _safe_json(_models_dir() / spec["metrics_file"])
     compat_ok = False
     compat_warnings: list[str] = []
     load_error: str | None = None
@@ -169,10 +171,10 @@ def get_bed_model_info(version_override: str | None = None) -> dict[str, Any]:
     if key not in BED_MODEL_SPECS:
         raise CareIQError("INVALID_MODEL_VERSION", f"Unknown bed model version '{key}'.", 422)
     spec = BED_MODEL_SPECS[key]
-    art = MODELS_DIR / spec["filename"]
+    art = _models_dir() / spec["filename"]
     exists = art.is_file()
     sha = _sha256_cached(str(art), art.stat().st_mtime_ns) if exists else None
-    metrics = _safe_json(MODELS_DIR / spec["metrics_file"])
+    metrics = _safe_json(_models_dir() / spec["metrics_file"])
     compat_ok = False
     compat_warnings: list[str] = []
     load_error: str | None = None
@@ -202,7 +204,7 @@ def predict_heart_risk(
     info = get_heart_model_info(version_override)
     if not info["exists"]:
         raise CareIQError("MODEL_UNAVAILABLE", f"Configured heart model artifact missing: {info['artifact_path']}", 503)
-    art = MODELS_DIR / info["filename"]
+    art = _models_dir() / info["filename"]
     bundle, version_warnings = _load_bundle_or_raise(art, info["version_key"])
     feats: list[str] = bundle["features"]
     row = [np.nan if values.get(f) is None else float(values[f]) for f in feats]  # type: ignore[arg-type]
@@ -271,7 +273,7 @@ def predict_bed_occupancy(
     info = get_bed_model_info(version_override)
     if not info["exists"]:
         raise CareIQError("MODEL_UNAVAILABLE", f"Configured bed model artifact missing: {info['artifact_path']}", 503)
-    art = MODELS_DIR / info["filename"]
+    art = _models_dir() / info["filename"]
     bundle, version_warnings = _load_bundle_or_raise(art, info["version_key"])
     model = bundle["model"]
     X = np.array([[current_occ, planned_adm, emergencies, expected_disch, 1.0 if is_weekend else 0.0]], dtype=float)

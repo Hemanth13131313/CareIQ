@@ -543,6 +543,7 @@ class Bed(Base):
             "current_encounter_id",
             unique=True,
             sqlite_where=text("current_encounter_id IS NOT NULL"),
+            postgresql_where=text("current_encounter_id IS NOT NULL"),
         ),
     )
 
@@ -580,12 +581,14 @@ class BedReservation(Base):
             "bed_id",
             unique=True,
             sqlite_where=text("status = 'ACTIVE'"),
+            postgresql_where=text("status = 'ACTIVE'"),
         ),
         Index(
             "uq_referral_active_reservation",
             "referral_id",
             unique=True,
             sqlite_where=text("status = 'ACTIVE' AND referral_id IS NOT NULL"),
+            postgresql_where=text("status = 'ACTIVE' AND referral_id IS NOT NULL"),
         ),
     )
 
@@ -855,6 +858,7 @@ class FollowupAppointment(Base):
             "slot_time_hhmm",
             unique=True,
             sqlite_where=text("status = 'BOOKED'"),
+            postgresql_where=text("status = 'BOOKED'"),
         ),
     )
 
@@ -1305,6 +1309,7 @@ class AmbulanceAssignment(Base):
             "ambulance_id",
             unique=True,
             sqlite_where=text("status IN ('ACTIVE', 'ON_TRIP')"),
+            postgresql_where=text("status IN ('ACTIVE', 'ON_TRIP')"),
         ),
     )
 

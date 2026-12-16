@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Query
-from fastapi.responses import FileResponse
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
@@ -24,10 +24,10 @@ from app.services.audit import record_audit_event
 from app.services.cr_helpers import (
     create_notification,
     generate_reference_code,
-    resolve_doctor_proof_path,
     validate_email_optional,
     validate_phone,
 )
+from app.services.storage import get_stored_bytes
 
 router = APIRouter(prefix="/api/v1", tags=["registrations"])
 
@@ -501,7 +501,7 @@ def download_doctor_proof(
     reg = db.get(DoctorRegistration, reg_id)
     if reg is None or not reg.proof_storage_key:
         raise CareIQError("NOT_FOUND", "No proof document is attached to this doctor registration.", 404)
-    path = resolve_doctor_proof_path(reg.proof_storage_key)
+    data = get_stored_bytes(reg.proof_storage_key, subdir="doctor_proofs")
     record_audit_event(
         db,
         entity_type="doctor_registration",
@@ -513,11 +513,13 @@ def download_doctor_proof(
     )
     db.commit()
     safe_name = (reg.proof_filename_sanitized or "proof").replace('"', "_").replace("\r", "").replace("\n", "")
-    return FileResponse(
-        path=str(path),
+    return Response(
+        content=data,
         media_type=reg.proof_mime_type or "application/octet-stream",
-        filename=safe_name,
-        headers={"X-Content-Type-Options": "nosniff"},
+        headers={
+            "Content-Disposition": f'attachment; filename="{safe_name}"',
+            "X-Content-Type-Options": "nosniff",
+        },
     )
 
 

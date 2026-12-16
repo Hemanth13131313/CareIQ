@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, File, Form, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db, utc_iso
@@ -11,7 +11,8 @@ from app.core.errors import CareIQError
 from app.models import Document, DocumentPage, Patient
 from app.security.auth import AuthenticatedUser, can_view_patient, get_current_user, require_roles
 from app.services.audit import record_audit_event
-from app.services.documents import resolve_stored_file, validate_and_extract_document
+from app.services.documents import validate_and_extract_document
+from app.services.storage import delete_stored_bytes, get_stored_bytes
 
 router = APIRouter(prefix="/api/v1", tags=["documents"])
 
@@ -88,10 +89,7 @@ async def upload_document(
     result = validate_and_extract_document(file.filename or "", raw_bytes)
 
     def _unlink_new_file() -> None:
-        try:
-            resolve_stored_file(result.storage_key).unlink(missing_ok=True)
-        except Exception:
-            pass
+        delete_stored_bytes(result.storage_key)
 
     dup = (
         db.query(Document)
@@ -207,7 +205,7 @@ def download_document(
     patient = db.get(Patient, doc.patient_id)
     if patient is None or not can_view_patient(db, auth, patient.id, patient.origin_hospital_id):
         raise CareIQError("FORBIDDEN", "Not authorized to download this document.", 403)
-    path = resolve_stored_file(doc.storage_key)
+    data = get_stored_bytes(doc.storage_key)
     record_audit_event(
         db,
         entity_type="document",
@@ -218,12 +216,12 @@ def download_document(
         hospital_id=auth.primary_hospital_id,
     )
     db.commit()
-    return FileResponse(
-        path=str(path),
+    safe_name = (doc.original_filename_sanitized or "document").replace('"', "_").replace("\r", "").replace("\n", "")
+    return Response(
+        content=data,
         media_type=doc.mime_type,
-        filename=doc.original_filename_sanitized,
         headers={
-            "Content-Disposition": f'attachment; filename="{doc.original_filename_sanitized}"',
+            "Content-Disposition": f'attachment; filename="{safe_name}"',
             "X-Content-Type-Options": "nosniff",
         },
     )

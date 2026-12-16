@@ -316,7 +316,7 @@ def upgrade() -> None:
     )
     with op.batch_alter_table('beds', schema=None) as batch_op:
         batch_op.create_index('idx_beds_hosp_type_status', ['hospital_id', 'bed_type', 'status'], unique=False)
-        batch_op.create_index('uq_bed_occupied_encounter', ['current_encounter_id'], unique=True, sqlite_where=sa.text('current_encounter_id IS NOT NULL'))
+        batch_op.create_index('uq_bed_occupied_encounter', ['current_encounter_id'], unique=True, sqlite_where=sa.text('current_encounter_id IS NOT NULL'), postgresql_where=sa.text('current_encounter_id IS NOT NULL'))
 
     op.create_table('encounters',
     sa.Column('id', sa.String(length=64), nullable=False),
@@ -605,8 +605,8 @@ def upgrade() -> None:
     sa.PrimaryKeyConstraint('id')
     )
     with op.batch_alter_table('bed_reservations', schema=None) as batch_op:
-        batch_op.create_index('uq_bed_active_reservation', ['bed_id'], unique=True, sqlite_where=sa.text("status = 'ACTIVE'"))
-        batch_op.create_index('uq_referral_active_reservation', ['referral_id'], unique=True, sqlite_where=sa.text("status = 'ACTIVE' AND referral_id IS NOT NULL"))
+        batch_op.create_index('uq_bed_active_reservation', ['bed_id'], unique=True, sqlite_where=sa.text("status = 'ACTIVE'"), postgresql_where=sa.text("status = 'ACTIVE'"))
+        batch_op.create_index('uq_referral_active_reservation', ['referral_id'], unique=True, sqlite_where=sa.text("status = 'ACTIVE' AND referral_id IS NOT NULL"), postgresql_where=sa.text("status = 'ACTIVE' AND referral_id IS NOT NULL"))
 
     op.create_table('cluster_reviews',
     sa.Column('id', sa.String(length=64), nullable=False),
@@ -706,7 +706,7 @@ def upgrade() -> None:
     sa.UniqueConstraint('discharge_plan_id')
     )
     with op.batch_alter_table('followup_appointments', schema=None) as batch_op:
-        batch_op.create_index('uq_clinician_slot_active', ['clinician_id', 'slot_date_iso', 'slot_time_hhmm'], unique=True, sqlite_where=sa.text("status = 'BOOKED'"))
+        batch_op.create_index('uq_clinician_slot_active', ['clinician_id', 'slot_date_iso', 'slot_time_hhmm'], unique=True, sqlite_where=sa.text("status = 'BOOKED'"), postgresql_where=sa.text("status = 'BOOKED'"))
 
     op.create_table('info_requests',
     sa.Column('id', sa.String(length=64), nullable=False),
@@ -893,7 +893,7 @@ def downgrade() -> None:
 
     op.drop_table('info_requests')
     with op.batch_alter_table('followup_appointments', schema=None) as batch_op:
-        batch_op.drop_index('uq_clinician_slot_active', sqlite_where=sa.text("status = 'BOOKED'"))
+        batch_op.drop_index('uq_clinician_slot_active', sqlite_where=sa.text("status = 'BOOKED'"), postgresql_where=sa.text("status = 'BOOKED'"))
 
     op.drop_table('followup_appointments')
     with op.batch_alter_table('extracted_facts', schema=None) as batch_op:
@@ -904,8 +904,8 @@ def downgrade() -> None:
     op.drop_table('discharge_investigations')
     op.drop_table('cluster_reviews')
     with op.batch_alter_table('bed_reservations', schema=None) as batch_op:
-        batch_op.drop_index('uq_referral_active_reservation', sqlite_where=sa.text("status = 'ACTIVE' AND referral_id IS NOT NULL"))
-        batch_op.drop_index('uq_bed_active_reservation', sqlite_where=sa.text("status = 'ACTIVE'"))
+        batch_op.drop_index('uq_referral_active_reservation', sqlite_where=sa.text("status = 'ACTIVE' AND referral_id IS NOT NULL"), postgresql_where=sa.text("status = 'ACTIVE' AND referral_id IS NOT NULL"))
+        batch_op.drop_index('uq_bed_active_reservation', sqlite_where=sa.text("status = 'ACTIVE'"), postgresql_where=sa.text("status = 'ACTIVE'"))
 
     op.drop_table('bed_reservations')
     with op.batch_alter_table('bed_events', schema=None) as batch_op:
@@ -938,7 +938,7 @@ def downgrade() -> None:
 
     op.drop_table('encounters')
     with op.batch_alter_table('beds', schema=None) as batch_op:
-        batch_op.drop_index('uq_bed_occupied_encounter', sqlite_where=sa.text('current_encounter_id IS NOT NULL'))
+        batch_op.drop_index('uq_bed_occupied_encounter', sqlite_where=sa.text('current_encounter_id IS NOT NULL'), postgresql_where=sa.text('current_encounter_id IS NOT NULL'))
         batch_op.drop_index('idx_beds_hosp_type_status')
 
     op.drop_table('beds')

@@ -14,6 +14,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app import APP_VERSION
@@ -21,6 +22,7 @@ from app.agents.orchestrator import run_agent_execution
 from app.core.config import PROJECT_ROOT, get_settings
 from app.core.database import get_db
 from app.core.errors import CareIQError
+from app.services.storage import is_blob_storage_enabled, storage_backend_name
 from app.models import (
     AIJob,
     Ambulance,
@@ -51,8 +53,15 @@ from app.services.ml_registry import (
 
 router = APIRouter(prefix="/api/v1/intelligence", tags=["intelligence"])
 
-MODELS_DIR = PROJECT_ROOT / "models"
 EVAL_RESULTS_PATH = PROJECT_ROOT / "evaluation" / "results.json"
+
+
+def _models_dir() -> Path:
+    return get_settings().models_dir
+
+
+def _datasets_dir() -> Path:
+    return get_settings().datasets_dir
 
 
 class HeartPredictRequest(BaseModel):
@@ -98,9 +107,9 @@ def _safe_load_json(path: Path) -> dict[str, Any] | None:
 
 @router.get("/datasets")
 def get_dataset_registry(_auth: AuthenticatedUser = Depends(require_roles("admin"))) -> dict:
-    heart_meta = _safe_load_json(MODELS_DIR / "heart_disease_metrics.json")
-    heart_zip = PROJECT_ROOT / "datasets" / "uci_heart_disease" / "heart_disease.zip"
-    unseen_pdf = PROJECT_ROOT / "datasets" / "synthetic_pdfs" / "unseen_demo_report.pdf"
+    heart_meta = _safe_load_json(_models_dir() / "heart_disease_metrics.json")
+    heart_zip = _datasets_dir() / "uci_heart_disease" / "heart_disease.zip"
+    unseen_pdf = _datasets_dir() / "synthetic_pdfs" / "unseen_demo_report.pdf"
     return {
         "datasets": [
             {
@@ -342,13 +351,14 @@ def get_model_registry(_auth: AuthenticatedUser = Depends(require_roles("admin")
 
 @router.get("/evaluations")
 def get_evaluations(_auth: AuthenticatedUser = Depends(require_roles("admin"))) -> dict:
+    models_dir = _models_dir()
     return {
         "core_eval": _safe_load_json(EVAL_RESULTS_PATH),
-        "bed_forecast_ml": _safe_load_json(MODELS_DIR / "bed_forecast_metrics.json"),
-        "bed_forecast_v2_ml": _safe_load_json(MODELS_DIR / "bed_forecast_v2_metrics.json"),
-        "heart_disease_ml": _safe_load_json(MODELS_DIR / "heart_disease_metrics.json"),
-        "heart_disease_v2_ml": _safe_load_json(MODELS_DIR / "heart_disease_v2_metrics.json"),
-        "heart_disease_v3_ml": _safe_load_json(MODELS_DIR / "heart_disease_v3_metrics.json"),
+        "bed_forecast_ml": _safe_load_json(models_dir / "bed_forecast_metrics.json"),
+        "bed_forecast_v2_ml": _safe_load_json(models_dir / "bed_forecast_v2_metrics.json"),
+        "heart_disease_ml": _safe_load_json(models_dir / "heart_disease_metrics.json"),
+        "heart_disease_v2_ml": _safe_load_json(models_dir / "heart_disease_v2_metrics.json"),
+        "heart_disease_v3_ml": _safe_load_json(models_dir / "heart_disease_v3_metrics.json"),
         "honesty_notice": "All metrics are loaded directly from reproducible evaluation JSON artifacts on disk. Nothing is hardcoded.",
     }
 
@@ -361,24 +371,40 @@ def get_system_health(
     settings = get_settings()
     checks: list[dict[str, Any]] = []
 
-    # 1. Database integrity
+    # 1. Database integrity (supports both SQLite and PostgreSQL)
     db_status = "OPERATIONAL"
-    db_detail = f"SQLite connected ({settings.db_path.name})"
-    try:
-        conn = sqlite3.connect(str(settings.db_path), timeout=2)
-        res = conn.execute("PRAGMA quick_check").fetchone()
-        tables = conn.execute("SELECT count(*) FROM sqlite_master WHERE type='table'").fetchone()[0]
-        triggers = conn.execute("SELECT count(*) FROM sqlite_master WHERE type='trigger'").fetchone()[0]
-        conn.close()
-        if res and res[0] == "ok":
-            db_detail = f"quick_check=ok • {tables} tables • {triggers} append-only audit triggers"
-        else:
-            db_status = "DEGRADED"
-            db_detail = f"quick_check={res}"
-    except Exception as exc:
-        db_status = "UNAVAILABLE"
-        db_detail = f"DB error: {exc}"
-    checks.append({"component": "Database (SQLite + WAL)", "status": db_status, "detail": db_detail})
+    if settings.is_postgres:
+        db_component = "Database (PostgreSQL)"
+        db_detail = "PostgreSQL connected"
+        try:
+            tables = db.execute(
+                text("SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'")
+            ).scalar()
+            triggers = db.execute(
+                text("SELECT count(*) FROM information_schema.triggers WHERE trigger_schema = 'public'")
+            ).scalar()
+            db_detail = f"connected • {tables} tables • {triggers} triggers"
+        except Exception as exc:
+            db_status = "UNAVAILABLE"
+            db_detail = f"DB error: {exc}"
+    else:
+        db_component = "Database (SQLite + WAL)"
+        db_detail = f"SQLite connected ({settings.db_path.name})"
+        try:
+            conn = sqlite3.connect(str(settings.db_path), timeout=2)
+            res = conn.execute("PRAGMA quick_check").fetchone()
+            tables = conn.execute("SELECT count(*) FROM sqlite_master WHERE type='table'").fetchone()[0]
+            triggers = conn.execute("SELECT count(*) FROM sqlite_master WHERE type='trigger'").fetchone()[0]
+            conn.close()
+            if res and res[0] == "ok":
+                db_detail = f"quick_check=ok • {tables} tables • {triggers} append-only audit triggers"
+            else:
+                db_status = "DEGRADED"
+                db_detail = f"quick_check={res}"
+        except Exception as exc:
+            db_status = "UNAVAILABLE"
+            db_detail = f"DB error: {exc}"
+    checks.append({"component": db_component, "status": db_status, "detail": db_detail})
 
     # 2. Gemini GenAI API Configuration
     has_key = bool(settings.gemini_api_key)
@@ -410,13 +436,24 @@ def get_system_health(
     })
 
     # 5. File storage & disk space
-    disk = shutil.disk_usage(str(PROJECT_ROOT))
-    free_gb = round(disk.free / (1024**3), 2)
-    checks.append({
-        "component": "Uploads & Backup Storage",
-        "status": "OPERATIONAL" if settings.upload_dir.is_dir() and free_gb >= 1.0 else "DEGRADED",
-        "detail": f"upload_dir exists={settings.upload_dir.is_dir()} • backup_dir exists={settings.backup_dir.is_dir()} • free disk={free_gb} GB",
-    })
+    if is_blob_storage_enabled():
+        checks.append({
+            "component": "Uploads & Backup Storage",
+            "status": "OPERATIONAL",
+            "detail": f"storage_backend={storage_backend_name()} (private Vercel Blob configured)",
+        })
+    else:
+        disk_root = settings.upload_dir if settings.upload_dir.exists() else PROJECT_ROOT
+        try:
+            disk = shutil.disk_usage(str(disk_root))
+            free_gb = round(disk.free / (1024**3), 2)
+        except OSError:
+            free_gb = 0.0
+        checks.append({
+            "component": "Uploads & Backup Storage",
+            "status": "OPERATIONAL" if settings.upload_dir.is_dir() and free_gb >= 1.0 else "DEGRADED",
+            "detail": f"storage_backend={storage_backend_name()} • upload_dir exists={settings.upload_dir.is_dir()} • backup_dir exists={settings.backup_dir.is_dir()} • free disk={free_gb} GB",
+        })
 
     # 6. Admin-only security settings
     checks.append({

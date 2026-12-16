@@ -152,26 +152,19 @@ async def save_doctor_proof_upload(file: UploadFile) -> tuple[str, str, str, str
     mime = _detect_and_verify_bytes(ext, content)
     sha256_hex = hashlib.sha256(content).hexdigest()
 
-    proof_dir = (settings.upload_dir / "doctor_proofs").resolve()
-    proof_dir.mkdir(parents=True, exist_ok=True)
+    from app.services.storage import put_stored_bytes
+
     storage_key = f"proof_{uuid.uuid4().hex}{ext}"
-    dest = (proof_dir / storage_key).resolve()
-    if not dest.is_relative_to(proof_dir):
-        raise CareIQError("PATH_TRAVERSAL_BLOCKED", "Unsafe upload path detected.", 422)
-    dest.write_bytes(content)
+    put_stored_bytes(storage_key, content, content_type=mime, subdir="doctor_proofs")
     return storage_key, sanitized, mime, sha256_hex
 
 
 def delete_doctor_proof_file(storage_key: str | None) -> None:
     if not storage_key:
         return
-    proof_dir = (get_settings().upload_dir / "doctor_proofs").resolve()
-    target = (proof_dir / storage_key).resolve()
-    if target.is_relative_to(proof_dir) and target.is_file():
-        try:
-            target.unlink()
-        except OSError:
-            pass
+    from app.services.storage import delete_stored_bytes
+
+    delete_stored_bytes(storage_key, subdir="doctor_proofs")
 
 
 def resolve_doctor_proof_path(storage_key: str) -> Path:

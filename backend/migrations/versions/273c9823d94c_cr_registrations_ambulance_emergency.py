@@ -276,7 +276,7 @@ def upgrade() -> None:
     )
     with op.batch_alter_table('ambulance_assignments', schema=None) as batch_op:
         batch_op.create_index(batch_op.f('ix_ambulance_assignments_ambulance_id'), ['ambulance_id'], unique=False)
-        batch_op.create_index('uq_ambulance_active_assignment', ['ambulance_id'], unique=True, sqlite_where=sa.text("status IN ('ACTIVE', 'ON_TRIP')"))
+        batch_op.create_index('uq_ambulance_active_assignment', ['ambulance_id'], unique=True, sqlite_where=sa.text("status IN ('ACTIVE', 'ON_TRIP')"), postgresql_where=sa.text("status IN ('ACTIVE', 'ON_TRIP')"))
 
     op.create_table('emergency_status_history',
     sa.Column('id', sa.String(length=64), nullable=False),
@@ -318,7 +318,7 @@ def downgrade() -> None:
 
     op.drop_table('emergency_status_history')
     with op.batch_alter_table('ambulance_assignments', schema=None) as batch_op:
-        batch_op.drop_index('uq_ambulance_active_assignment', sqlite_where=sa.text("status IN ('ACTIVE', 'ON_TRIP')"))
+        batch_op.drop_index('uq_ambulance_active_assignment', sqlite_where=sa.text("status IN ('ACTIVE', 'ON_TRIP')"), postgresql_where=sa.text("status IN ('ACTIVE', 'ON_TRIP')"))
         batch_op.drop_index(batch_op.f('ix_ambulance_assignments_ambulance_id'))
 
     op.drop_table('ambulance_assignments')

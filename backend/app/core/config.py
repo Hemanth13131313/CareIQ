@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import secrets
 import shutil
+import tempfile
 from datetime import date
 from functools import lru_cache
 from pathlib import Path
@@ -12,7 +13,26 @@ from pathlib import Path
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+BACKEND_DIR = Path(__file__).resolve().parents[2]
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
+
+
+def _is_vercel_deployed() -> bool:
+    return os.getenv("VERCEL") == "1" and os.getenv("VERCEL_ENV") in {"production", "preview"}
+
+
+def _default_runtime_path(rel: str) -> str:
+    if _is_vercel_deployed():
+        return str(Path(tempfile.gettempdir()) / "careiq" / rel)
+    return rel
+
+
+def _normalize_postgres_url(raw_url: str) -> str:
+    if raw_url.startswith("postgres://"):
+        return "postgresql+psycopg://" + raw_url.removeprefix("postgres://")
+    if raw_url.startswith("postgresql://"):
+        return "postgresql+psycopg://" + raw_url.removeprefix("postgresql://")
+    return raw_url
 
 
 class Settings(BaseSettings):
@@ -28,15 +48,15 @@ class Settings(BaseSettings):
     app_env: str = "development"
     careiq_host: str = "127.0.0.1"
     careiq_port: int = 8000
-    careiq_db_path: str = "data/careiq.db"
-    careiq_upload_dir: str = "data/uploads"
-    careiq_backup_dir: str = "data/backups"
+    careiq_db_path: str = Field(default_factory=lambda: _default_runtime_path("data/careiq.db"))
+    careiq_upload_dir: str = Field(default_factory=lambda: _default_runtime_path("data/uploads"))
+    careiq_backup_dir: str = Field(default_factory=lambda: _default_runtime_path("data/backups"))
     careiq_log_level: str = "INFO"
 
     # Security
     careiq_session_secret: str = Field(default_factory=lambda: secrets.token_urlsafe(32))
     careiq_session_ttl_hours: int = 8
-    careiq_cookie_secure: bool = False
+    careiq_cookie_secure: bool = Field(default_factory=_is_vercel_deployed)
     careiq_cors_origins: str = "http://127.0.0.1:5173,http://localhost:5173"
     careiq_login_rate_limit_attempts: int = 5
     careiq_login_rate_limit_window_seconds: int = 900
@@ -84,7 +104,25 @@ class Settings(BaseSettings):
 
     @property
     def database_url(self) -> str:
+        for env_key in ("DATABASE_URL_POOLED", "DATABASE_URL", "POSTGRES_URL"):
+            raw = (os.getenv(env_key) or "").strip()
+            if raw:
+                return _normalize_postgres_url(raw)
         return f"sqlite:///{self.db_path.as_posix()}"
+
+    @property
+    def is_postgres(self) -> bool:
+        return self.database_url.startswith("postgresql")
+
+    @property
+    def models_dir(self) -> Path:
+        bundled = BACKEND_DIR / "models"
+        return bundled if bundled.is_dir() else PROJECT_ROOT / "models"
+
+    @property
+    def datasets_dir(self) -> Path:
+        bundled = BACKEND_DIR / "datasets"
+        return bundled if bundled.is_dir() else PROJECT_ROOT / "datasets"
 
     @property
     def max_upload_bytes(self) -> int:
@@ -120,11 +158,16 @@ class Settings(BaseSettings):
         return None
 
     def ensure_runtime_dirs(self) -> None:
-        self.db_path.parent.mkdir(parents=True, exist_ok=True)
-        self.upload_dir.mkdir(parents=True, exist_ok=True)
-        self.backup_dir.mkdir(parents=True, exist_ok=True)
-        # Ensure we don't expose DB or uploads via relative path tricks
-        os.makedirs(self.upload_dir, exist_ok=True)
+        try:
+            if not self.is_postgres:
+                self.db_path.parent.mkdir(parents=True, exist_ok=True)
+            self.upload_dir.mkdir(parents=True, exist_ok=True)
+            self.backup_dir.mkdir(parents=True, exist_ok=True)
+            os.makedirs(self.upload_dir, exist_ok=True)
+        except OSError:
+            # Serverless runtimes with read-only bundles fall back to Blob / external DB
+            if not _is_vercel_deployed():
+                raise
 
 
 @lru_cache

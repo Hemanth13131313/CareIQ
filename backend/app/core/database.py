@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import os
 from collections.abc import Generator
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import Engine, create_engine, event, text
+from sqlalchemy import Engine, create_engine, event, pool, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 
@@ -45,12 +46,14 @@ def create_careiq_engine(database_url: str) -> Engine:
             raw_path = database_url.removeprefix("sqlite:///")
             if raw_path and raw_path != ":memory:":
                 Path(raw_path).parent.mkdir(parents=True, exist_ok=True)
-    engine = create_engine(
-        database_url,
-        connect_args=connect_args,
-        future=True,
-        pool_pre_ping=True,
-    )
+    engine_kwargs: dict[str, Any] = {
+        "connect_args": connect_args,
+        "future": True,
+        "pool_pre_ping": True,
+    }
+    if not is_sqlite and os.getenv("VERCEL") == "1":
+        engine_kwargs["poolclass"] = pool.NullPool
+    engine = create_engine(database_url, **engine_kwargs)
     if is_sqlite:
         event.listen(engine, "connect", _configure_sqlite_connection)
     return engine

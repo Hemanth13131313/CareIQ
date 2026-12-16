@@ -267,13 +267,10 @@ def validate_and_extract_document(raw_filename: str, content: bytes) -> Ingestio
                 "Please enter findings manually."
             )
 
-    # Persist bytes under restricted storage dir with safe resolved path verification
-    upload_root = settings.upload_dir.resolve()
-    upload_root.mkdir(parents=True, exist_ok=True)
-    dest = (upload_root / storage_key).resolve()
-    if not str(dest).startswith(str(upload_root) + os.sep):
-        raise CareIQError("PATH_TRAVERSAL_BLOCKED", "Resolved storage path escaped upload directory.", 400)
-    dest.write_bytes(content)
+    # Persist bytes under private storage (Vercel Blob when configured, else local upload_dir)
+    from app.services.storage import put_stored_bytes
+
+    put_stored_bytes(storage_key, content, content_type=mime_type)
 
     return IngestionResult(
         sanitized_filename=sanitized,
