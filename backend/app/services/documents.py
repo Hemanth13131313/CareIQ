@@ -10,9 +10,13 @@ import uuid
 from dataclasses import dataclass
 from pathlib import Path
 
-import pymupdf  # PyMuPDF
 from PIL import Image
 import io
+
+try:
+    import pymupdf  # type: ignore[import-not-found]
+except ImportError:
+    pymupdf = None  # type: ignore[assignment]
 
 from app.core.config import get_settings
 from app.core.errors import CareIQError
@@ -151,45 +155,105 @@ def validate_and_extract_document(raw_filename: str, content: bytes) -> Ingestio
     running_offset = 0
 
     if ext == ".pdf":
-        try:
-            doc = pymupdf.open(stream=content, filetype="pdf")
-        except Exception as exc:
-            raise CareIQError("CORRUPT_PDF", "PDF file is corrupted or unreadable.", 422) from exc
+        if pymupdf is not None:
+            try:
+                doc = pymupdf.open(stream=content, filetype="pdf")
+            except Exception as exc:
+                raise CareIQError("CORRUPT_PDF", "PDF file is corrupted or unreadable.", 422) from exc
 
-        try:
-            if doc.is_encrypted:
+            try:
+                if doc.is_encrypted:
+                    raise CareIQError(
+                        "ENCRYPTED_PDF",
+                        "Encrypted or password-protected PDFs cannot be ingested. Please upload an unencrypted synthetic PDF.",
+                        422,
+                    )
+                if doc.page_count == 0:
+                    raise CareIQError("CORRUPT_PDF", "PDF contains zero pages.", 422)
+                if doc.page_count > 100:
+                    raise CareIQError("TOO_MANY_PAGES", "PDF exceeds maximum allowed page limit (100 pages).", 422)
+
+                any_empty = False
+                any_text = False
+                for idx in range(doc.page_count):
+                    page = doc.load_page(idx)
+                    text = (page.get_text("text") or "").strip()
+                    ocr_used = False
+                    needs_review = False
+                    if len(text) < 10:
+                        # Attempt optional OCR ONLY when Tesseract is actually installed (avoids pixmap DoS)
+                        if get_settings().resolved_tesseract_cmd is not None:
+                            pix = page.get_pixmap(dpi=150)
+                            ocr_text = _try_tesseract_on_image_bytes(pix.tobytes("png"))
+                        else:
+                            ocr_text = None
+                        if ocr_text:
+                            text = ocr_text
+                            ocr_used = True
+                            needs_review = True
+                            any_text = True
+                        else:
+                            any_empty = True
+                            needs_review = True
+                    else:
+                        any_text = True
+
+                    start = running_offset
+                    end = start + len(text)
+                    running_offset = end + 1
+                    pages.append(
+                        ExtractedPageData(
+                            page_number=idx + 1,
+                            text_content=text,
+                            char_offset_start=start,
+                            char_offset_end=end,
+                            ocr_used=ocr_used,
+                            needs_manual_review=needs_review,
+                        )
+                    )
+
+                if not any_text and any_empty:
+                    extraction_status = "OCR_UNAVAILABLE"
+                    extraction_error = (
+                        "Scanned/image-only PDF detected, and Tesseract OCR is not installed on this host. "
+                        "Please enter observations manually or install Tesseract."
+                    )
+                elif any_empty:
+                    extraction_status = "PARTIAL"
+                    extraction_error = "One or more pages had insufficient embedded text and require manual review."
+            finally:
+                doc.close()
+        else:
+            from pypdf import PdfReader
+
+            try:
+                reader = PdfReader(io.BytesIO(content))
+            except Exception as exc:
+                raise CareIQError("CORRUPT_PDF", "PDF file is corrupted or unreadable.", 422) from exc
+
+            if reader.is_encrypted:
                 raise CareIQError(
                     "ENCRYPTED_PDF",
                     "Encrypted or password-protected PDFs cannot be ingested. Please upload an unencrypted synthetic PDF.",
                     422,
                 )
-            if doc.page_count == 0:
+            page_count = len(reader.pages)
+            if page_count == 0:
                 raise CareIQError("CORRUPT_PDF", "PDF contains zero pages.", 422)
-            if doc.page_count > 100:
+            if page_count > 100:
                 raise CareIQError("TOO_MANY_PAGES", "PDF exceeds maximum allowed page limit (100 pages).", 422)
 
             any_empty = False
             any_text = False
-            for idx in range(doc.page_count):
-                page = doc.load_page(idx)
-                text = (page.get_text("text") or "").strip()
-                ocr_used = False
+            for idx, page in enumerate(reader.pages):
+                try:
+                    text = (page.extract_text() or "").strip()
+                except Exception:
+                    text = ""
                 needs_review = False
                 if len(text) < 10:
-                    # Attempt optional OCR ONLY when Tesseract is actually installed (avoids pixmap DoS)
-                    if get_settings().resolved_tesseract_cmd is not None:
-                        pix = page.get_pixmap(dpi=150)
-                        ocr_text = _try_tesseract_on_image_bytes(pix.tobytes("png"))
-                    else:
-                        ocr_text = None
-                    if ocr_text:
-                        text = ocr_text
-                        ocr_used = True
-                        needs_review = True
-                        any_text = True
-                    else:
-                        any_empty = True
-                        needs_review = True
+                    any_empty = True
+                    needs_review = True
                 else:
                     any_text = True
 
@@ -202,7 +266,7 @@ def validate_and_extract_document(raw_filename: str, content: bytes) -> Ingestio
                         text_content=text,
                         char_offset_start=start,
                         char_offset_end=end,
-                        ocr_used=ocr_used,
+                        ocr_used=False,
                         needs_manual_review=needs_review,
                     )
                 )
@@ -210,14 +274,12 @@ def validate_and_extract_document(raw_filename: str, content: bytes) -> Ingestio
             if not any_text and any_empty:
                 extraction_status = "OCR_UNAVAILABLE"
                 extraction_error = (
-                    "Scanned/image-only PDF detected, and Tesseract OCR is not installed on this host. "
-                    "Please enter observations manually or install Tesseract."
+                    "Scanned/image-only PDF detected, and OCR is unavailable in this runtime. "
+                    "Please enter observations manually."
                 )
             elif any_empty:
                 extraction_status = "PARTIAL"
                 extraction_error = "One or more pages had insufficient embedded text and require manual review."
-        finally:
-            doc.close()
 
     elif ext == ".txt":
         text = content.decode("utf-8").strip()
