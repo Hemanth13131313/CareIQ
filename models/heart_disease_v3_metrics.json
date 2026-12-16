@@ -1,0 +1,178 @@
+{
+  "version": "3.0-calibrated",
+  "dedup_summary": {
+    "raw_n": 920,
+    "dups_dropped": 2,
+    "unique_n": 918
+  },
+  "v3_artifact": {
+    "path": "models/heart_disease_v3_calibrated.joblib",
+    "size_bytes": 11278,
+    "sha256": "e5dd2e099db26bc6f79947053804a3b9db20de16264e16e44421596fa5de4d4d",
+    "fit_ms": 145.1,
+    "single_sample_infer_ms": 60.489,
+    "smoke_prob": 0.4965,
+    "threshold_youden_median": 0.575,
+    "threshold_sens85_median": 0.535
+  },
+  "loho_calibrated_summary": {
+    "converged_all_folds": true,
+    "mean_fit_ms": 106.7,
+    "mean_loho_auc": 0.7964,
+    "mean_loho_pr_auc": 0.8835,
+    "mean_loho_f1": 0.7673,
+    "mean_loho_brier": 0.1866,
+    "mean_loho_ece": 0.1884,
+    "pooled_loho_thr05": {
+      "n": 918,
+      "threshold": 0.5,
+      "roc_auc": 0.784,
+      "pr_auc": 0.8216,
+      "accuracy": 0.6765,
+      "precision": 0.6591,
+      "sensitivity": 0.8602,
+      "specificity": 0.4488,
+      "f1": 0.7464,
+      "brier": 0.1954,
+      "ece_10bin": 0.0727,
+      "cm": {
+        "tn": 184,
+        "fp": 226,
+        "fn": 71,
+        "tp": 437
+      },
+      "roc_auc_ci95": [
+        0.7537,
+        0.813
+      ],
+      "pr_auc_ci95": [
+        0.7871,
+        0.8565
+      ],
+      "sensitivity_ci95": [
+        0.8252,
+        0.8902
+      ]
+    },
+    "by_hospital": {
+      "cleveland": {
+        "n": 303,
+        "threshold": 0.5,
+        "roc_auc": 0.8724,
+        "pr_auc": 0.8638,
+        "accuracy": 0.7954,
+        "precision": 0.773,
+        "sensitivity": 0.7842,
+        "specificity": 0.8049,
+        "f1": 0.7786,
+        "brier": 0.1549,
+        "ece_10bin": 0.1187,
+        "cm": {
+          "tn": 132,
+          "fp": 32,
+          "fn": 30,
+          "tp": 109
+        }
+      },
+      "hungarian": {
+        "n": 293,
+        "threshold": 0.5,
+        "roc_auc": 0.878,
+        "pr_auc": 0.8306,
+        "accuracy": 0.4505,
+        "precision": 0.3954,
+        "sensitivity": 0.9811,
+        "specificity": 0.1497,
+        "f1": 0.5637,
+        "brier": 0.2784,
+        "ece_10bin": 0.328,
+        "cm": {
+          "tn": 28,
+          "fp": 159,
+          "fn": 2,
+          "tp": 104
+        }
+      },
+      "switzerland": {
+        "n": 123,
+        "threshold": 0.5,
+        "roc_auc": 0.6859,
+        "pr_auc": 0.9691,
+        "accuracy": 0.813,
+        "precision": 0.951,
+        "sensitivity": 0.8435,
+        "specificity": 0.375,
+        "f1": 0.894,
+        "brier": 0.1504,
+        "ece_10bin": 0.2422,
+        "cm": {
+          "tn": 3,
+          "fp": 5,
+          "fn": 18,
+          "tp": 97
+        }
+      },
+      "va_long_beach": {
+        "n": 199,
+        "threshold": 0.5,
+        "roc_auc": 0.7492,
+        "pr_auc": 0.8704,
+        "accuracy": 0.7437,
+        "precision": 0.8089,
+        "sensitivity": 0.8581,
+        "specificity": 0.4118,
+        "f1": 0.8328,
+        "brier": 0.1626,
+        "ece_10bin": 0.0646,
+        "cm": {
+          "tn": 21,
+          "fp": 30,
+          "fn": 21,
+          "tp": 127
+        }
+      }
+    },
+    "nested_thresholds": {
+      "cleveland": {
+        "youden": 0.62,
+        "sens85": 0.63
+      },
+      "hungarian": {
+        "youden": 0.58,
+        "sens85": 0.58
+      },
+      "switzerland": {
+        "youden": 0.57,
+        "sens85": 0.49
+      },
+      "va_long_beach": {
+        "youden": 0.5,
+        "sens85": 0.39
+      }
+    },
+    "nested_youden": {
+      "sensitivity": 0.7835,
+      "specificity": 0.5878,
+      "precision": 0.7019,
+      "f1": 0.7405,
+      "cm": {
+        "tn": 241,
+        "fp": 169,
+        "fn": 110,
+        "tp": 398
+      }
+    },
+    "nested_sens85": {
+      "sensitivity": 0.8248,
+      "specificity": 0.5683,
+      "precision": 0.703,
+      "f1": 0.7591,
+      "cm": {
+        "tn": 233,
+        "fp": 177,
+        "fn": 89,
+        "tp": 419
+      }
+    }
+  }
+}

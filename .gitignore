@@ -1,0 +1,40 @@
+# CareIQ runtime & secrets (NEVER commit)
+.env
+.env.local
+.env.*.local
+data/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.log
+
+# Python
+backend/.venv/
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+
+# Node / Frontend
+frontend/node_modules/
+node_modules/
+frontend/dist/
+.vite/
+playwright-report/
+test-results/
+
+# Release archives & caches
+release/
+CAREIQ_FINAL_DELIVERY/
+*.zip
+*.tar.gz
+.DS_Store
+Thumbs.db
+*.tmp

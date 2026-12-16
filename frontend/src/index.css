@@ -1,0 +1,58 @@
+@import "tailwindcss";
+
+@theme {
+  /* CR-01 Blue & White Healthcare ERP Design Tokens */
+  --color-brand: #1463df;
+  --color-brand-hover: #104eb5;
+  --color-brand-deep: #123b75;
+  --color-brand-secondary: #3b82f6;
+  --color-brand-light: #eaf3ff;
+  --color-canvas: #f5f8fc;
+  --color-card: #ffffff;
+  --color-ink: #14243a;
+  --color-muted: #64748b;
+  --color-line: #e2e8f0;
+  --color-success: #16a34a;
+  --color-warning: #d97706;
+  --color-emergency: #dc2626;
+  --color-emergency-bg: #fef2f2;
+
+  /* Mapped legacy tokens so all existing modules align seamlessly with Blue & White ERP */
+  --color-navy-900: #123b75;
+  --color-navy-800: #1463df;
+  --color-navy-700: #104eb5;
+  --color-teal-700: #1463df;
+  --color-teal-600: #1d4ed8;
+  --color-teal-50: #eaf3ff;
+
+  --font-sans: "Inter", "Segoe UI", "Noto Sans Telugu", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: #f5f8fc;
+  color: #14243a;
+  -webkit-font-smoothing: antialiased;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid #1463df;
+  outline-offset: 2px;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+  }
+}

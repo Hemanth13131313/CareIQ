@@ -1,0 +1,298 @@
+{
+  "track": "RES-02 (Research Track B \u2014 Tabular Heart Disease Risk Screening Demo)",
+  "dataset": {
+    "name": "UCI Heart Disease \u2014 Cleveland Cohort (id=45)",
+    "publisher": "UCI Machine Learning Repository / Hungarian & Cleveland Clinic",
+    "url": "https://archive.ics.uci.edu/dataset/45/heart+disease",
+    "license": "CC BY 4.0",
+    "sha256_processed_cleveland": "a74b7efa387bc9d108d7d0115d831fe9b414b29ae7124f331b622b4efa0427c8",
+    "n_samples": 303,
+    "n_features": 13,
+    "positive_class_rate": 0.4587,
+    "missing_cells": 6
+  },
+  "split": {
+    "method": "stratified_75_25",
+    "random_seed": 42,
+    "train_n": 227,
+    "test_n": 76
+  },
+  "models": {
+    "logistic_regression": {
+      "precision": 0.8378,
+      "sensitivity_recall": 0.8857,
+      "specificity": 0.8537,
+      "f1": 0.8611,
+      "roc_auc": 0.931,
+      "confusion_matrix": {
+        "tn": 35,
+        "fp": 6,
+        "fn": 4,
+        "tp": 31
+      },
+      "roc_curve": [
+        {
+          "fpr": 0.0,
+          "tpr": 0.0
+        },
+        {
+          "fpr": 0.0,
+          "tpr": 0.029
+        },
+        {
+          "fpr": 0.0,
+          "tpr": 0.229
+        },
+        {
+          "fpr": 0.024,
+          "tpr": 0.229
+        },
+        {
+          "fpr": 0.024,
+          "tpr": 0.629
+        },
+        {
+          "fpr": 0.049,
+          "tpr": 0.629
+        },
+        {
+          "fpr": 0.049,
+          "tpr": 0.771
+        },
+        {
+          "fpr": 0.098,
+          "tpr": 0.771
+        },
+        {
+          "fpr": 0.098,
+          "tpr": 0.829
+        },
+        {
+          "fpr": 0.122,
+          "tpr": 0.829
+        },
+        {
+          "fpr": 0.122,
+          "tpr": 0.886
+        },
+        {
+          "fpr": 0.244,
+          "tpr": 0.886
+        },
+        {
+          "fpr": 0.244,
+          "tpr": 0.914
+        },
+        {
+          "fpr": 0.366,
+          "tpr": 0.914
+        },
+        {
+          "fpr": 0.366,
+          "tpr": 0.943
+        },
+        {
+          "fpr": 0.39,
+          "tpr": 0.943
+        },
+        {
+          "fpr": 0.39,
+          "tpr": 1.0
+        },
+        {
+          "fpr": 1.0,
+          "tpr": 1.0
+        }
+      ]
+    },
+    "random_forest": {
+      "precision": 0.8378,
+      "sensitivity_recall": 0.8857,
+      "specificity": 0.8537,
+      "f1": 0.8611,
+      "roc_auc": 0.9394,
+      "confusion_matrix": {
+        "tn": 35,
+        "fp": 6,
+        "fn": 4,
+        "tp": 31
+      },
+      "roc_curve": [
+        {
+          "fpr": 0.0,
+          "tpr": 0.0
+        },
+        {
+          "fpr": 0.0,
+          "tpr": 0.029
+        },
+        {
+          "fpr": 0.0,
+          "tpr": 0.343
+        },
+        {
+          "fpr": 0.024,
+          "tpr": 0.343
+        },
+        {
+          "fpr": 0.024,
+          "tpr": 0.657
+        },
+        {
+          "fpr": 0.049,
+          "tpr": 0.657
+        },
+        {
+          "fpr": 0.049,
+          "tpr": 0.857
+        },
+        {
+          "fpr": 0.146,
+          "tpr": 0.857
+        },
+        {
+          "fpr": 0.146,
+          "tpr": 0.886
+        },
+        {
+          "fpr": 0.195,
+          "tpr": 0.886
+        },
+        {
+          "fpr": 0.195,
+          "tpr": 0.914
+        },
+        {
+          "fpr": 0.22,
+          "tpr": 0.914
+        },
+        {
+          "fpr": 0.22,
+          "tpr": 0.943
+        },
+        {
+          "fpr": 0.463,
+          "tpr": 0.943
+        },
+        {
+          "fpr": 0.463,
+          "tpr": 0.971
+        },
+        {
+          "fpr": 0.488,
+          "tpr": 0.971
+        },
+        {
+          "fpr": 0.488,
+          "tpr": 1.0
+        },
+        {
+          "fpr": 1.0,
+          "tpr": 1.0
+        }
+      ]
+    },
+    "mlp_classifier": {
+      "precision": 0.775,
+      "sensitivity_recall": 0.8857,
+      "specificity": 0.7805,
+      "f1": 0.8267,
+      "roc_auc": 0.8976,
+      "confusion_matrix": {
+        "tn": 32,
+        "fp": 9,
+        "fn": 4,
+        "tp": 31
+      },
+      "roc_curve": [
+        {
+          "fpr": 0.0,
+          "tpr": 0.0
+        },
+        {
+          "fpr": 0.0,
+          "tpr": 0.029
+        },
+        {
+          "fpr": 0.0,
+          "tpr": 0.314
+        },
+        {
+          "fpr": 0.024,
+          "tpr": 0.314
+        },
+        {
+          "fpr": 0.024,
+          "tpr": 0.514
+        },
+        {
+          "fpr": 0.049,
+          "tpr": 0.514
+        },
+        {
+          "fpr": 0.049,
+          "tpr": 0.686
+        },
+        {
+          "fpr": 0.073,
+          "tpr": 0.686
+        },
+        {
+          "fpr": 0.073,
+          "tpr": 0.829
+        },
+        {
+          "fpr": 0.146,
+          "tpr": 0.829
+        },
+        {
+          "fpr": 0.146,
+          "tpr": 0.886
+        },
+        {
+          "fpr": 0.244,
+          "tpr": 0.886
+        },
+        {
+          "fpr": 0.244,
+          "tpr": 0.914
+        },
+        {
+          "fpr": 0.707,
+          "tpr": 0.914
+        },
+        {
+          "fpr": 0.707,
+          "tpr": 0.943
+        },
+        {
+          "fpr": 0.732,
+          "tpr": 0.943
+        },
+        {
+          "fpr": 0.732,
+          "tpr": 0.971
+        },
+        {
+          "fpr": 0.78,
+          "tpr": 0.971
+        },
+        {
+          "fpr": 0.78,
+          "tpr": 1.0
+        },
+        {
+          "fpr": 1.0,
+          "tpr": 1.0
+        }
+      ]
+    }
+  },
+  "selected_model": "random_forest",
+  "artifact_path": "models/heart_disease_best.joblib",
+  "limitations": [
+    "Small historical cohort (n=303 Cleveland records) \u2014 strictly for academic ML methodology comparison.",
+    "NOT validated for clinical diagnosis or patient triage.",
+    "CTGAN augmentation experiment was NOT run here because sdv/ctgan is not installed in the CPU-lightweight environment."
+  ]
+}

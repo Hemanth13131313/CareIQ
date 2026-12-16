@@ -1,0 +1,323 @@
+{
+  "cleveland_5fold_cv_auc": {
+    "logreg": {
+      "mean": 0.9116,
+      "std": 0.0175,
+      "folds": [
+        0.9372,
+        0.8831,
+        0.9123,
+        0.9181,
+        0.9074
+      ]
+    },
+    "rf": {
+      "mean": 0.9084,
+      "std": 0.0276,
+      "folds": [
+        0.9621,
+        0.8853,
+        0.9048,
+        0.8967,
+        0.8929
+      ]
+    },
+    "hist_gbdt": {
+      "mean": 0.8987,
+      "std": 0.0163,
+      "folds": [
+        0.9188,
+        0.881,
+        0.9177,
+        0.8844,
+        0.8917
+      ]
+    },
+    "mlp_v2_converged": {
+      "mean": 0.8712,
+      "std": 0.0264,
+      "folds": [
+        0.9156,
+        0.8604,
+        0.8831,
+        0.8586,
+        0.8382
+      ]
+    }
+  },
+  "mlp_v2_cleveland_holdout": {
+    "planned_max_iter": 2500,
+    "actual_n_iter": 677,
+    "converged": true,
+    "warnings": [],
+    "final_train_loss": 0.15104,
+    "fit_ms": 2378.6,
+    "cleveland_test": {
+      "n": 76,
+      "positive_rate": 0.4605,
+      "accuracy": 0.8289,
+      "precision": 0.7619,
+      "sensitivity_recall": 0.9143,
+      "specificity": 0.7561,
+      "f1": 0.8312,
+      "roc_auc": 0.901,
+      "brier": 0.1388,
+      "cm": {
+        "tn": 31,
+        "fp": 10,
+        "fn": 3,
+        "tp": 32
+      },
+      "batch_infer_ms": 34.02,
+      "per_sample_ms": 0.4476
+    }
+  },
+  "multicohort_dedup_summary": {
+    "total_raw_rows": 920,
+    "duplicates_dropped": 2,
+    "unique_rows": 918,
+    "positive_rate": 0.5534
+  },
+  "loho_cv": {
+    "full_13_features": {
+      "logreg_add_indicator": {
+        "mean_loho_auc": 0.7934,
+        "mean_loho_f1": 0.7891,
+        "by_hospital": {
+          "cleveland": {
+            "n": 303,
+            "roc_auc": 0.8829,
+            "f1": 0.7468,
+            "brier": 0.1505,
+            "sens": 0.6259,
+            "spec": 0.9573
+          },
+          "hungarian": {
+            "n": 293,
+            "roc_auc": 0.8948,
+            "f1": 0.7426,
+            "brier": 0.1197,
+            "sens": 0.7075,
+            "spec": 0.8877
+          },
+          "switzerland": {
+            "n": 123,
+            "roc_auc": 0.6707,
+            "f1": 0.839,
+            "brier": 0.1922,
+            "sens": 0.7478,
+            "spec": 0.5
+          },
+          "va_long_beach": {
+            "n": 199,
+            "roc_auc": 0.7251,
+            "f1": 0.8278,
+            "brier": 0.1731,
+            "sens": 0.8446,
+            "spec": 0.4314
+          }
+        }
+      },
+      "rf_balanced": {
+        "mean_loho_auc": 0.8044,
+        "mean_loho_f1": 0.7883,
+        "by_hospital": {
+          "cleveland": {
+            "n": 303,
+            "roc_auc": 0.8795,
+            "f1": 0.7692,
+            "brier": 0.1651,
+            "sens": 0.8273,
+            "spec": 0.7256
+          },
+          "hungarian": {
+            "n": 293,
+            "roc_auc": 0.8736,
+            "f1": 0.7459,
+            "brier": 0.1723,
+            "sens": 0.8585,
+            "spec": 0.7487
+          },
+          "switzerland": {
+            "n": 123,
+            "roc_auc": 0.737,
+            "f1": 0.8599,
+            "brier": 0.168,
+            "sens": 0.7739,
+            "spec": 0.625
+          },
+          "va_long_beach": {
+            "n": 199,
+            "roc_auc": 0.7275,
+            "f1": 0.7782,
+            "brier": 0.1899,
+            "sens": 0.723,
+            "spec": 0.6078
+          }
+        }
+      },
+      "hist_gbdt_native_nan": {
+        "mean_loho_auc": 0.7774,
+        "mean_loho_f1": 0.7866,
+        "by_hospital": {
+          "cleveland": {
+            "n": 303,
+            "roc_auc": 0.8662,
+            "f1": 0.772,
+            "brier": 0.17,
+            "sens": 0.9137,
+            "spec": 0.6159
+          },
+          "hungarian": {
+            "n": 293,
+            "roc_auc": 0.8526,
+            "f1": 0.685,
+            "brier": 0.1769,
+            "sens": 0.8208,
+            "spec": 0.6738
+          },
+          "switzerland": {
+            "n": 123,
+            "roc_auc": 0.7196,
+            "f1": 0.8502,
+            "brier": 0.1671,
+            "sens": 0.7652,
+            "spec": 0.5
+          },
+          "va_long_beach": {
+            "n": 199,
+            "roc_auc": 0.6714,
+            "f1": 0.8391,
+            "brier": 0.1817,
+            "sens": 0.8986,
+            "spec": 0.2941
+          }
+        }
+      }
+    },
+    "portable_10_features": {
+      "logreg_add_indicator": {
+        "mean_loho_auc": 0.7962,
+        "mean_loho_f1": 0.7785,
+        "by_hospital": {
+          "cleveland": {
+            "n": 303,
+            "roc_auc": 0.8577,
+            "f1": 0.7288,
+            "brier": 0.1564,
+            "sens": 0.6187,
+            "spec": 0.9329
+          },
+          "hungarian": {
+            "n": 293,
+            "roc_auc": 0.8808,
+            "f1": 0.7236,
+            "brier": 0.1258,
+            "sens": 0.6792,
+            "spec": 0.8877
+          },
+          "switzerland": {
+            "n": 123,
+            "roc_auc": 0.7141,
+            "f1": 0.8081,
+            "brier": 0.211,
+            "sens": 0.6957,
+            "spec": 0.625
+          },
+          "va_long_beach": {
+            "n": 199,
+            "roc_auc": 0.732,
+            "f1": 0.8536,
+            "brier": 0.1666,
+            "sens": 0.9257,
+            "spec": 0.2941
+          }
+        }
+      },
+      "rf_balanced": {
+        "mean_loho_auc": 0.8039,
+        "mean_loho_f1": 0.7756,
+        "by_hospital": {
+          "cleveland": {
+            "n": 303,
+            "roc_auc": 0.8657,
+            "f1": 0.7647,
+            "brier": 0.1524,
+            "sens": 0.7482,
+            "spec": 0.8232
+          },
+          "hungarian": {
+            "n": 293,
+            "roc_auc": 0.8563,
+            "f1": 0.713,
+            "brier": 0.1468,
+            "sens": 0.7264,
+            "spec": 0.8235
+          },
+          "switzerland": {
+            "n": 123,
+            "roc_auc": 0.762,
+            "f1": 0.7959,
+            "brier": 0.1799,
+            "sens": 0.6783,
+            "spec": 0.625
+          },
+          "va_long_beach": {
+            "n": 199,
+            "roc_auc": 0.7317,
+            "f1": 0.8288,
+            "brier": 0.1798,
+            "sens": 0.8176,
+            "spec": 0.549
+          }
+        }
+      },
+      "hist_gbdt_native_nan": {
+        "mean_loho_auc": 0.7827,
+        "mean_loho_f1": 0.7795,
+        "by_hospital": {
+          "cleveland": {
+            "n": 303,
+            "roc_auc": 0.8453,
+            "f1": 0.7405,
+            "brier": 0.1618,
+            "sens": 0.7698,
+            "spec": 0.7378
+          },
+          "hungarian": {
+            "n": 293,
+            "roc_auc": 0.8624,
+            "f1": 0.7162,
+            "brier": 0.1545,
+            "sens": 0.7736,
+            "spec": 0.7807
+          },
+          "switzerland": {
+            "n": 123,
+            "roc_auc": 0.7739,
+            "f1": 0.82,
+            "brier": 0.1855,
+            "sens": 0.713,
+            "spec": 0.625
+          },
+          "va_long_beach": {
+            "n": 199,
+            "roc_auc": 0.649,
+            "f1": 0.8415,
+            "brier": 0.2028,
+            "sens": 0.9324,
+            "spec": 0.1765
+          }
+        }
+      }
+    }
+  },
+  "v2_artifact": {
+    "path": "models/heart_disease_v2_multicohort.joblib",
+    "sha256": "ed5a01098ccc6d5e068205726ac3653b333fd67750dcd10c9d260072c4b26e5e",
+    "size_bytes": 3093,
+    "fit_ms": 72.2,
+    "single_sample_infer_ms": 40.711,
+    "smoke_prob": 0.3089
+  }
+}

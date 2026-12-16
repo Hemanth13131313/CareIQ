@@ -1,0 +1,85 @@
+{
+  "timeseries_cv_365d_mae": {
+    "persistence": {
+      "mean_mae": 0.6467,
+      "std": 0.0903
+    },
+    "ridge_a1": {
+      "mean_mae": 0.4354,
+      "std": 0.0793
+    },
+    "ridge_a10": {
+      "mean_mae": 0.4417,
+      "std": 0.0766
+    },
+    "elasticnet": {
+      "mean_mae": 0.4502,
+      "std": 0.0716
+    },
+    "hist_gbr": {
+      "mean_mae": 0.5924,
+      "std": 0.2614
+    }
+  },
+  "orig_90d_60_30": {
+    "persistence": {
+      "mae": 0.9667,
+      "rmse": 1.5384
+    },
+    "ridge_a1_v1": {
+      "mae": 0.6249,
+      "rmse": 0.8552,
+      "fit_ms": 1.96
+    },
+    "ridge_a10": {
+      "mae": 0.65,
+      "rmse": 0.8645,
+      "fit_ms": 1.74
+    },
+    "elasticnet": {
+      "mae": 0.6457,
+      "rmse": 0.8611,
+      "fit_ms": 2.16
+    },
+    "hist_gbr": {
+      "mae": 1.2855,
+      "rmse": 1.6289,
+      "fit_ms": 76.49
+    }
+  },
+  "surge_shift_120d_last30": {
+    "persistence": {
+      "mae": 0.6333,
+      "rmse": 0.9487
+    },
+    "ridge_a1_v1": {
+      "mae": 0.3589,
+      "rmse": 0.5574
+    },
+    "ridge_a10": {
+      "mae": 0.4138,
+      "rmse": 0.6023
+    },
+    "elasticnet": {
+      "mae": 0.4107,
+      "rmse": 0.5975
+    },
+    "hist_gbr": {
+      "mae": 0.8028,
+      "rmse": 0.9941
+    }
+  },
+  "v2_artifact": {
+    "path": "models/bed_forecast_v2_ridge365.joblib",
+    "sha256": "1a758dc589754767f72fc7c69b5e59b93f1ddab3fb7ac0f8709f71e4dbfa9cac",
+    "size_bytes": 663,
+    "coef": [
+      0.8574,
+      0.287,
+      0.2338,
+      -0.2789,
+      -0.2169
+    ],
+    "intercept": 1.9507
+  }
+}
